@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClearCSA - Dump Quiz</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #333;
+            color: #fff;
+        }
+        .maincontainer {
+            max-width: 600px;
+            margin: 0 auto;
+            background: #444;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+        }
+        .menu {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .menu li {
+            margin-bottom: 10px;
+        }
+        .menu li a {
+            display: block;
+            padding: 15px;
+            border-radius: 5px;
+            background-color: #007BFF;
+            color: white;
+            text-decoration: none;
+            text-align: center;
+            transition: background-color 0.3s;
+        }
+        .menu li a:hover {
+            background-color: #0056b3;
+        }
+        
+        .container, .result {
+            display:none;
+            max-width: 600px;
+            margin: 0 auto;
+            background: #444;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+        }
+        .question {
+            margin-bottom: 20px;
+        }
+        .options {
+            list-style: none;
+            padding: 0;
+        }
+        .options li {
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            padding:10px;
+        }
+        .options li label {
+            margin-left: 10px;
+            cursor: pointer;
+        }
+        .options li input[type="checkbox"],
+        .options li input[type="radio"] {
+            margin: 0;
+        }
+        .buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+        .buttons button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            background-color: #007BFF;
+            color: white;
+            cursor: pointer;
+        }
+        .buttons button:disabled {
+            background-color: #555;
+            cursor: not-allowed;
+        }
+        @media (max-width: 600px) {
+            .buttons {
+                flex-direction: column;
+            }
+            .buttons button {
+                width: 100%;
+                margin-bottom: 10px;
+            }
+        }
+        .correct {
+            border-radius: 7px;
+            animation: fade 0.5s ease-in;
+            background-color: #50C878; /* Lighten green */
+        }
+        @keyframes fade {
+            0% {
+                opacity: 100;
+            }
+            100% {
+                opacity: 0;
+            }
+        }
+        .wrong {
+            border-radius: 7px;
+            animation: fade 0.5s ease-in;
+            background-color: #dc3545;
+        }
+        .status {
+            background-color: #555;
+            color: #fff;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        .centered-link {
+            display: block;
+            line-height: 50px;
+            margin: 5px auto;
+            color: lightgreen;
+            text-align: center;
+            text-decoration: none;        
+        }
+        .questionImage {
+            width:100%;
+            border-radius:10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="maincontainer">
+        <h1 style="text-align: center;">CIS-DF (CMDB-CSDM) Dumps </h1>
+        <ul class="menu">
+            <li onclick="setQ(10)"><a>Random 10Q</a></li>
+            <li onclick="setQ(25)"><a>Random 25Q</a></li>
+            <li onclick="setQ(50)"><a>Random 50Q</a></li>
+            <li onclick="setQ(100)"><a>Random 100Q</a></li>
+            <li onclick="setQ(347)"><a>Random AllQ</a></li>
+            <li onclick="startInfiniteRandom()"><a>Infinite Random</a></li>
+            <li onclick="startSequential()"><a>AllQ in Sequence</a></li>
+            <li onclick="studyMCQs()"><a>Study MCQs</a></li>
+        </ul>
+        <div>
+            <label>
+                <input type="checkbox" id="jumbleOptions" checked>
+                Jumble options
+            </label>
+        </div>
+    </div>
+    <div class="container">
+        <div class="status" id="status">
+            Question <span id="currentQuestion">1</span> of <span id="totalQuestions">4</span> | Score: <span id="score">0</span>
+        </div>
+        <div id="quiz-container">
+            <!-- Question and options will be inserted here -->
+        </div>
+        <div class="buttons">
+            <button id="prevBtn" onclick="prevQuestion()" disabled>Previous</button>
+            <button id="nextBtn" onclick="checkAnswer()" disabled>Next</button>
+        </div>
+    </div>
+    <div class="result">
+        <h2>Your Score: <span class="score">0</span></h2>
+        <button onclick="backToMenu()">Back to Main Menu</button>
+    </div>
+  
+    <script>
+        function setQ(n) {
+            let randomArray = createRandomArray(n, quizData.length);
+            selectedQuestions = randomArray.map(i => quizData[i]);
+            startQuiz();
+        }
+
+        function createRandomArray(n, m) { 
+            if (n > m) throw new Error("n cannot be greater than m"); 
+            const array = Array.from({ length: m }, (_, i) => i); 
+            for (let i = array.length - 1; i > 0; i--) { 
+                const j = Math.floor(Math.random() * (i + 1)); 
+                [array[i], array[j]] = [array[j], array[i]]; 
+            } 
+            return array.slice(0, n); 
+        }
+        function startSequential() {
+            selectedQuestions = [...quizData];
+            startQuiz();
+        }
+
+        function startInfiniteRandom() {
+            selectedQuestions = [];
+            document.querySelector('.maincontainer').style.display = 'none';
+            document.querySelector('.container').style.display = 'block';
+            loadInfiniteRandomQuestion();
+        }
+
+        function loadInfiniteRandomQuestion() {
+            let randomIndex = Math.floor(Math.random() * quizData.length);
+            selectedQuestions = [quizData[randomIndex]];
+            currentQuestionIndex = 0;
+            loadQuestion();
+            updateStatus();
+        }
+        
+        const quizData = [
+  {
+    "question_text": "A CMDB Administrator is beginning the journey of populating the CMDB and needs to verify that any data which is no longer useful/applicable is removed. \n\nWhich governance management tool will accomplish this?",
+    "question_type": "single",
+    "options": [
+      {
+        "option_id": "A",
+        "option_text": "CI Class Manager"
+      },
+      {
+        "option_id": "B",
+        "option_text": "CMDB and CSDM Data Foundations Dashboard"
+      },
+      {
+        "option_id": "C",
+        "option_text": "CMDB Health Dashboard"
+      },
+      {
+        "option_id": "D",
+        "option_text": "CMDB Data Manager"
+      },
+      {
+        "option_id": "E",
+        "option_text": "De-duplication Templates"
+      }
+    ],
+    "correct_options": [
+      "D"
+    ]
+  },
+  {
+    "question_text": "What types of policies can be created within CMDB Data Manager? (Choose 2)",
+    "question_type": "multiple",
+    "options": [
+      {
+        "option_id": "A",
+        "option_text": "De-duplication"
+      },
+      {
+        "option_id": "B",
+        "option_text": "Archive"
+      },
+      {
+        "option_id": "C",
+        "option_text": "Reconciliation"
+      },
+      {
+        "option_id": "D",
+        "option_text": "Retire"
+      }
+    ],
+    "correct_options": [
+      "A",
+      "B"
+    ]
+  },
+  {
+    "question_text": "A CMDB Administrator wants to educate the team on the various actions that can be performed within the CMDB Workspace. (Choose 2 options) \n\n What actions can be initiated from the CMDB Workspace?",
+    "question_type": "multiple",
+    "options": [
+      {
+        "option_id": "A",
+        "option_text": "Execute ServiceNow Discovery"
+      },
+      {
+        "option_id": "B",
+        "option_text": "Create a CMDB Data Manager certification policy"
+      },
+      {
+        "option_id": "C",
+        "option_text": "Remediate duplicate CI records"
+      },
+      {
+        "option_id": "D",
+        "option_text": "Create a new CMDB class"
+      }
+    ],
+    "correct_options": [
+      "A",
+      "C"
+    ]
+  },
+  {
+    "question_text": "A CMDB Administrator changes the query for the SCCM Service Graph Connector. \n\nWhat is the impact of this change?",
+    "question_type": "single",
+    "options": [
+      {
+        "option_id": "A",
+        "option_text": "The Data Source for the SCCM Service Graph Connector will be marked as inactive."
+      },
+      {
+        "option_id": "B",
+        "option_text": "Any Scheduled Jobs for the SCCM Service Graph Connector will need to be configured."
+      },
+      {
+        "option_id": "C",
+        "option_text": "Any updates for the SCCM Service Graph Connector will be skipped during the upgrade."
+      }
+    ],
+    "correct_options": [
+      "B"
+    ]
+  },
+  {
+    "question_text": "Using existing baseline Data Manager policies, what condition must a CI meet before it can be archived or deleted?",
+    "question_type": "single",
+    "options": [
+      {
+        "option_id": "A",
+        "option_text": "Be marked as inactive"
+      },
+      {
+        "option_id": "B",
+        "option_text": "Be marked as critical"
+      },
+      {
+        "option_id": "C",
+        "option_text": "Be retired and in end of life"
+      },
+      {
+        "option_id": "D",
+        "option_text": "Be fully operational and in use"
+      }
+    ],
+    "correct_options": [
+      "C"
+    ]
+  },
+  {
+    "question_text": "A CSDM Data Manager needs metrics on the alignment of product models, locations, and business units with best practices.\n\nWhich tab in the CSDM Data Foundations Dashboard provides this information?",
+    "question_type": "single",
+    "options": [
+      {
+        "option_id": "A",
+        "option_text": "Run"
+      },
+      {
+        "option_id": "B",
+        "option_text": "Foundation"
+      },
+      {
+        "option_id": "C",
+        "option_text": "Crawl"
+      },
+      {
+        "option_id": "D",
+        "option_text": "Walk"
+      },
+      {
+        "option_id": "E",
+        "option_text": "Fly"
+      }
+    ],
+    "correct_options": [
+      "B"
+    ]
+  },
+  {
+    "question_text": "User endpoint devices are imported into the CMDB and populate the Assigned to (assigned_to) field on the Computer (cmdb_ci_computer) CI.\n\nThe Asset team puts in a request for the Configuration Analysts to populate the Assigned to field on the related Asset.\n\nWhat action does a Configuration Analyst take to achieve this in an automated way?",
+    "question_type": "single",
+    "options": [
+      {
+        "option_id": "A",
+        "option_text": "Configure a business rule on the computer table to use a script to populate the Assigned to field on the asset based on insert or update in the computer class Assigned to field"
+      },
+      {
+        "option_id": "B",
+        "option_text": "Use the Asset CI Field Mapping module to create a new rule to replicate the Assigned to value between the asset and associated CI"
+      },
+      {
+        "option_id": "C",
+        "option_text": "Hide the Assigned to field on the asset record and create a new field that walks to the related CI to get the Assigned to value"
+      }
+    ],
+    "correct_options": [
+      "B"
+    ]
+  },
+  {
+    "question_text": "A CMDB Administrator is asked to clean up the CMDB duplicates.\n\n What is the preferred way to manage this task?",
+    "question_type": "single",
+    "options": [
+      {
+        "option_id": "A",
+        "option_text": "My Tasks in the Application Navigator"
+      },
+      {
+        "option_id": "B",
+        "option_text": "The de-duplication task module"
+      },
+      {
+        "option_id": "C",
+        "option_text": "The de-duplication dashboard on the CMDB workspace"
+      }
+    ],
+    "correct_options": [
+      "C"
+    ]
+  },
+  {
+    "question_text": "A CMDB Administrator wants to ensure all short-lived CIs that have not been discovered in the past week are removed.\n\nAfter retiring the CI records, which recommended action does the CMDB administrator take?",
+    "question_type": "single",
+    "options": [
+      {
+        "option_id": "A",
+        "option_text": "Create a delete policy"
+      },
+      {
+        "option_id": "B",
+        "option_text": "Create a scheduled job"
+      },
+      {
+        "option_id": "C",
+        "option_text": "Create a business rule"
+      }
+    ],
+    "correct_options": [
+      "A"
+    ]
+  },
+  {
+    "question_text": "A CMDB Administrator group aims to establish a process for receiving task notifications when the Support Group or Managed By Group fields are not populated for operational Linux servers stored in the CMDB.\n\nWhich ServiceNow modules can be leveraged to configure recommended fields and generate task records in cases where these fields are missing for Linux servers in the CMDB?",
+    "question_type": "single",
+    "options": [
+      {
+        "option_id": "A",
+        "option_text": "Technical Service Offerings and Dynamic CI groups"
+      },
+      {
+        "option_id": "B",
+        "option_text": "CMDB Workspace and Scheduled Jobs"
+      },
+      {
+        "option_id": "C",
+        "option_text": "Dynamic CI groups and CMDB groups"
+      },
+      {
+        "option_id": "D",
+        "option_text": "CI Class Manager and Health Preferences"
+      }
+    ],
+    "correct_options": [
+      "D"
+    ]
+  },
+  {
+    "question_text": "A CMDB Administrator is asked to create a query using the CMDB Query Builder that displays all operational CIs belonging to a specific application service.\n\nWhich steps provide the desired outcome?",
+    "question_type": "single",
+    "options": [
+      {
+        "option_id": "A",
+        "option_text": "Add the Business Application, Application Service, and Configuration Item classes to the canvas. Define a filter for the application service name and the operational status of the configuration items. Configure the relationship between the classes. Run the query."
+      },
+      {
+        "option_id": "B",
+        "option_text": "Add the Application Service and Configuration Item classes to the canvas. Configure the relationship between the classes. Define a filter for the application service name and the operational status of the configuration items. Run the query."
+      },
+      {
+        "option_id": "C",
+        "option_text": "Add the Application Service and Configuration Item classes to the canvas. Configure the relationship between the classes. Add the Operational Status and Name fields as columns. Run the query."
+      }
+    ],
+    "correct_options": [
+      "B"
+    ]
+  },
+  {
+    "question_text": "What is the value of using the CMDB in security operations? (Choose 2)",
+    "question_type": "multiple",
+    "options": [
+      {
+        "option_id": "A",
+        "option_text": "Allows security team to assess and remediate an incident"
+      },
+      {
+        "option_id": "B",
+        "option_text": "Enables audits and attestations across CIs"
+      },
+      {
+        "option_id": "C",
+        "option_text": "Auto-resolves a vulnerability"
+      },
+      {
+        "option_id": "D",
+        "option_text": "Identifies the IT infrastructure with a vulnerability"
+      }
+    ],
+    "correct_options": [
+      "A",
+      "D"
+    ]
+  },
+  {
+    "question_text": "A CMDB Administrator needs to set a CI Class as a Principal Class.\n\nWhich CI Class Manager tab would need to be accessed?",
+    "question_type": "single",
+    "options": [
+      {
+        "option_id": "A",
+        "option_text": "Health > Attributes"
+      },
+      {
+        "option_id": "B",
+        "option_text": "Class Info > Basic Info"
+      },
+      {
+        "option_id": "C",
+        "option_text": "Class Info > Attributes"
+      }
+    ],
+    "correct_options": [
+      "B"
+    ]
+  },
+  {
+    "question_text": "An organization utilizes multiple data sources to update its CMDB, each assigned a different priority level. A high‑priority data source is scheduled to update server records weekly. However, due to an integration issue, the high‑priority data source stops updating the records.\n\nWhich configuration can be used to allow a lower‑priority data source to update records after a specified period of inactivity from the higher‑priority source?",
+    "question_type": "single",
+    "options": [
+      {
+        "option_id": "A",
+        "option_text": "Data Refresh Rules"
+      },
+      {
+        "option_id": "B",
+        "option_text": "Health Inclusion Rules"
+      },
+      {
+        "option_id": "C",
+        "option_text": "Identification Rules"
+      },
+      {
+        "option_id": "D",
+        "option_text": "Reconciliation Rules"
+      }
+    ],
+    "correct_options": [
+      "A"
+    ]
+  },
+  {
+    "question_text": "A CMDB Administrator wants to leverage the Staleness metric from the CMDB Health Dashboard – Correctness Scorecard.\n\nWhat is the default duration of this metric?",
+    "question_type": "single",
+    "options": [
+      {
+        "option_id": "A",
+        "option_text": "24 hours"
+      },
+      {
+        "option_id": "B",
+        "option_text": "30 days"
+      },
+      {
+        "option_id": "C",
+        "option_text": "7 days"
+      },
+      {
+        "option_id": "D",
+        "option_text": "60 days"
+      }
+    ],
+    "correct_options": [
+      "B"
+    ]
+  },
+  {
+    "question_text": "Drag and drop from the CMDB Health Dashboard metric to the description. Provide the correct matching: Duplicate -> D; Required -> A; Orphan -> B; Stale -> F; Recommended -> E; Audit -> C",
+    "question_type": "single",
+    "options": [
+      {
+        "option_id": "A",
+        "option_text": "Duplicate D, Required A, Orphan B, Stale F, Recommended E, Audit C"
+      },
+      {
+        "option_id": "B",
+        "option_text": "Duplicate A, Required B, Orphan C, Stale D, Recommended E, Audit F"
+      },
+      {
+        "option_id": "C",
+        "option_text": "Duplicate C, Required D, Orphan E, Stale F, Recommended A, Audit B"
+      }
+    ],
+    "correct_options": [
+      "A"
+    ]
+  },
+  {
+    "question_text": "The CMDB Configuration Management team has successfully developed a healthy and trusted CMDB... How will these improvements enhance the change management process? (Choose 2)",
+    "question_type": "multiple",
+    "options": [
+      {
+        "option_id": "A",
+        "option_text": "Automatically schedules and deploys changes without human review or approval"
+      },
+      {
+        "option_id": "B",
+        "option_text": "Provides insight into the potential impact of the change"
+      },
+      {
+        "option_id": "C",
+        "option_text": "Ensures that no changes result in service downtime, regardless of planning or execution"
+      },
+      {
+        "option_id": "D",
+        "option_text": "Enables auto population of the assignment group field to dynamically route changes"
+      }
+    ],
+    "correct_options": [
+      "B",
+      "D"
+    ]
+  },
+  {
+    "question_text": "ServiceNow CMDB management tools mapping: Organization-built solution using transform maps -> Import Sets; Automated agent-based running patterns -> Agent Client Collector; Automated agentless running patterns -> ServiceNow Discovery; Third-party integrations from other vendors -> Service Graph Connector. Which option reflects this mapping?",
+    "question_type": "single",
+    "options": [
+      {
+        "option_id": "A",
+        "option_text": "Import Sets; Agent Client Collector; ServiceNow Discovery; Service Graph Connector"
+      },
+      {
+        "option_id": "B",
+        "option_text": "Service Graph Connector; Import Sets; ServiceNow Discovery; Agent Client Collector"
+      },
+      {
+        "option_id": "C",
+        "option_text": "ServiceNow Discovery; Import Sets; Agent Client Collector; Service Graph Connector"
+      }
+    ],
+    "correct_options": [
+      "A"
+    ]
+  },
+  {
+    "question_text": "A CMDB Administrator has a report that lists all CMDB Services without an owner and wants to use a ServiceNow Playbook. What governance process play can prevent this from recurring?",
+    "question_type": "single",
+    "options": [
+      {
+        "option_id": "A",
+        "option_text": "Make the field Managed by mandatory on all CIs"
+      },
+      {
+        "option_id": "B",
+        "option_text": "Make the field Owned by mandatory"
+      },
+      {
+        "option_id": "C",
+        "option_text": "Set a default value on the Service Owner field so that it is never empty"
+      }
+    ],
+    "correct_options": [
+      "B"
+    ]
+  },
+  {
+    "question_text": "A CMDB Administrator is creating technical documentation including attributes, IRE rules, and suggested relationships for several classes. Which central location is used to collect this information?",
+    "question_type": "single",
+    "options": [
+      {
+        "option_id": "A",
+        "option_text": "CI Class Manager"
+      },
+      {
+        "option_id": "B",
+        "option_text": "CMDB Data Manager"
+      },
+      {
+        "option_id": "C",
+        "option_text": "CI Identifiers"
+      },
+      {
+        "option_id": "D",
+        "option_text": "CMDB Workspace"
+      }
+    ],
+    "correct_options": [
+      "A"
+    ]
+  },
+  {
+    "question_text": "Where can a CMDB 360 / Multisource CMDB Saved Query be viewed and created in the CMDB Workspace?",
+    "question_type": "single",
+    "options": [
+      {
+        "option_id": "A",
+        "option_text": "CMDB Query Builder"
+      },
+      {
+        "option_id": "B",
+        "option_text": "Coverage window on the CMDB 360 tab"
+      },
+      {
+        "option_id": "C",
+        "option_text": "Saved queries window on the CMDB 360 tab"
+      },
+      {
+        "option_id": "D",
+        "option_text": "Saved queries window on the Insights tab"
+      }
+    ],
+    "correct_options": [
+      "C"
+    ]
+  },
+  {
+    "question_text": "A CMDB Configuration Manager sets up the following data filter for a certification policy using CMDB Data Manager. Table: Server (cmdb_ci_server). Filter: Operating System contains 'Server' OR Operating System contains 'Linux'. Which operating systems are affected? (Choose all that apply)",
+    "question_type": "multiple",
+    "options": [
+      {
+        "option_id": "A",
+        "option_text": "AIX"
+      },
+      {
+        "option_id": "B",
+        "option_text": "Windows Server 2022 Datacenter"
+      },
+      {
+        "option_id": "C",
+        "option_text": "Linux CentOS"
+      },
+      {
+        "option_id": "D",
+        "option_text": "Windows 2019 Datacenter"
+      }
+    ],
+    "correct_options": [
+      "B",
+      "C"
+    ]
+  },
+  {
+    "question_text": "A Configuration Manager needs to restrict the number of classes available in a Configuration Item reference field on an incident form. How are Principal Classes set?",
+    "question_type": "single",
+    "options": [
+      {
+        "option_id": "A",
+        "option_text": "By using the Principal Class check box on the CI Class Manager’s Attributes tab for a Class"
+      },
+      {
+        "option_id": "B",
+        "option_text": "By using the Principal Class check box on the CMDB Workspace"
+      },
+      {
+        "option_id": "C",
+        "option_text": "By using the Principal Class attribute on the CI"
+      },
+      {
+        "option_id": "D",
+        "option_text": "By using the Principal Class check box on the CI Class Manager’s Basic Info tab for a Class"
+      }
+    ],
+    "correct_options": [
+      "D"
+    ]
+  },
+  {
+    "question_text": "A CMDB Administrator is comparing the Unified Map to the Service Mapping map. What are additional capabilities of the Unified Map? (Choose 2)",
+    "question_type": "multiple",
+    "options": [
+      {
+        "option_id": "A",
+        "option_text": "Visibility to an application and the host it is installed on"
+      },
+      {
+        "option_id": "B",
+        "option_text": "Number of levels displayed on a map can be modified"
+      },
+      {
+        "option_id": "C",
+        "option_text": "Map nodes can be filtered based on user preferences"
+      },
+      {
+        "option_id": "D",
+        "option_text": "Map can be zoomed in and out"
+      }
+    ],
+    "correct_options": [
+      "B",
+      "C"
+    ]
+  }
+];
+let currentQuestionIndex = 0;
+let score = 0;
+let selectedQuestions = [];
+let answeredQuestions = new Set();
+let enableSpeech = false;
+let currentUtterance = null;
+
+function speak(text) {
+    if(!enableSpeech) return;
+    if ('speechSynthesis' in window) {
+        if (currentUtterance !== null) {
+            window.speechSynthesis.cancel();
+        }
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.pitch = 1;
+        utterance.rate = 1;
+        utterance.volume = 1;
+        currentUtterance = utterance;
+        window.speechSynthesis.speak(utterance);
+    } else if(canSpeak) {
+        canSpeak = false;
+        alert('Text-to-speech not supported for you!');
+    }
+}
+
+function startQuiz() {
+    document.querySelector('.maincontainer').style.display = 'none';
+    document.querySelector('.container').style.display = 'block';
+    loadQuestion();
+    updateStatus();
+}
+
+function loadQuestion() {
+    const quizContainer = document.getElementById('quiz-container');
+    quizContainer.innerHTML = '';
+
+    const questionData = selectedQuestions[currentQuestionIndex];
+    const questionElement = document.createElement('div');
+    questionElement.classList.add('question');
+    questionElement.innerText = questionData.question_text;
+
+    const optionsElement = document.createElement('ul');
+    optionsElement.classList.add('options');
+
+    let options = questionData.options;
+    if (document.getElementById('jumbleOptions').checked) {
+        options = shuffleArray([...options]);
+    }
+
+    options.forEach(option => {
+        const optionElement = document.createElement('li');
+        const inputElement = document.createElement('input');
+        inputElement.type = questionData.question_type === 'single' ? 'radio' : 'checkbox';
+        inputElement.name = 'option';
+        inputElement.id = option.option_id;
+        inputElement.addEventListener('change', () => {
+            document.getElementById('nextBtn').disabled = false;
+        });
+        const labelElement = document.createElement('label');
+        labelElement.htmlFor = option.option_id;
+        labelElement.innerText = option.option_text;
+        optionElement.appendChild(inputElement);
+        optionElement.appendChild(labelElement);
+        optionsElement.appendChild(optionElement);
+    });
+
+    quizContainer.appendChild(questionElement);
+    if ("image" in questionData) {
+        const img = document.createElement('img');
+        img.classList.add('questionImage');
+        img.src = questionData.image;
+        quizContainer.appendChild(img);
+    }
+    quizContainer.appendChild(optionsElement);
+
+    document.getElementById('prevBtn').disabled = currentQuestionIndex === 0;
+    document.getElementById('nextBtn').innerText = currentQuestionIndex === selectedQuestions.length - 1 ? 'Submit' : 'Next';
+    document.getElementById('nextBtn').disabled = true;
+
+    // Reset styles from previous question
+    const allOptions = optionsElement.querySelectorAll('input');
+    allOptions.forEach(option => {
+        option.parentElement.classList.remove('correct', 'wrong');
+        option.checked = false;
+    });
+}
+
+function shuffleArray(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+}
+
+function prevQuestion() {
+    if (currentQuestionIndex > 0) {
+        currentQuestionIndex--;
+        loadQuestion();
+    }
+}
+
+function checkAnswer() {
+    const questionData = selectedQuestions[currentQuestionIndex];
+    const optionsElement = document.querySelector('.options');
+    const selectedOptions = optionsElement.querySelectorAll('input:checked');
+
+    let correctCount = 0;
+    selectedOptions.forEach(option => {
+        if (questionData.correct_options.includes(option.id)) {
+            option.parentElement.classList.add('correct');
+            correctCount++;
+        } else {
+            option.parentElement.classList.add('wrong');
+        }
+    });
+
+    if (correctCount > 0 && correctCount === questionData.correct_options.length && !answeredQuestions.has(currentQuestionIndex)) {
+        score++;
+        answeredQuestions.add(currentQuestionIndex);
+    }
+
+    document.getElementById('score').innerText = score;
+
+    if (currentQuestionIndex >= selectedQuestions.length - 1) {
+        setTimeout(showResult, 500);
+    } else {
+        setTimeout(() => {
+            currentQuestionIndex++;
+            loadQuestion();
+            updateStatus();
+        }, 500);
+    }
+}
+
+function updateStatus() {
+    const currentQuestionElement = document.getElementById('currentQuestion');
+    const totalQuestionsElement = document.getElementById('totalQuestions');
+    currentQuestionElement.innerText = currentQuestionIndex + 1;
+    totalQuestionsElement.innerText = selectedQuestions.length;
+}
+
+function showResult() {
+    document.querySelector('.container').style.display = 'none';
+    const resultContainer = document.querySelector('.result');
+    resultContainer.style.display = 'block';
+    resultContainer.querySelector('.score').innerText = score;
+}
+
+function backToMenu() {
+    document.querySelector('.result').style.display = 'none';
+    document.querySelector('.maincontainer').style.display = 'block';
+    score = 0;
+    currentQuestionIndex = 0;
+    selectedQuestions = [];
+    answeredQuestions.clear();
+}
+
+function studyMCQs() {
+    const studyContainer = document.createElement('div');
+    studyContainer.classList.add('container');
+    studyContainer.style.display = 'block';
+    document.body.appendChild(studyContainer);
+
+    quizData.forEach((question, qIndex) => {
+        const questionElement = document.createElement('div');
+        questionElement.classList.add('question');
+        questionElement.innerHTML = `<strong>${qIndex + 1}. ${question.question_text}</strong>`;
+
+        if ("image" in question) {
+        const img = document.createElement('img');
+        img.classList.add('questionImage');
+        img.src = question.image;
+        img.style.marginTop = "10px";
+        questionElement.appendChild(img);
+        }
+        
+        const optionsElement = document.createElement('ul');
+        optionsElement.classList.add('options');
+
+        question.options.forEach((option, oIndex) => {
+            const optionElement = document.createElement('li');
+            const labelElement = document.createElement('label');
+            labelElement.innerText = String.fromCharCode(65 + oIndex) + '. ' + option.option_text;
+            labelElement.style.fontWeight = question.correct_options.includes(option.option_id) ? 'bold' : 'normal';
+            labelElement.style.color = question.correct_options.includes(option.option_id) ? '#50C878' : 'inherit'; // Lighten green
+            optionElement.appendChild(labelElement);
+            optionsElement.appendChild(optionElement);
+        });
+
+        questionElement.appendChild(optionsElement);
+        studyContainer.appendChild(questionElement);
+    });
+
+    const backButton = document.createElement('button');
+    backButton.innerText = 'Back to Main Menu';
+    backButton.onclick = () => {
+        studyContainer.remove();
+        document.querySelector('.maincontainer').style.display = 'block';
+    };
+    studyContainer.appendChild(backButton);
+
+    document.querySelector('.maincontainer').style.display = 'none';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadQuestion();
+    updateStatus();
+});
+
+document.addEventListener('keydown', function(event) {
+    if (event.key === 'Enter') {
+      document.getElementById('nextBtn').click();
+    } else if (event.key === 'Backspace') {
+        document.getElementById('prevBtn').click();
+    }
+});
+    </script>
+</body>
+</html>
